@@ -1,0 +1,35 @@
+name: Release please
+# Keeps a release PR (version and CHANGELOG.md) up to date from Conventional
+# Commits. Merging it creates the vX.Y.Z tag and a draft release, then starts
+# publish.yml on that tag, which attaches the binaries and publishes the release
+# (releases are immutable, so files cannot be added after publishing).
+on:
+  push:
+    branches: [ "main" ]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-please
+  cancel-in-progress: false
+
+jobs:
+  release-please:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write       # tag, draft release, release branch
+      pull-requests: write  # the release PR
+      issues: write         # its labels
+      actions: write        # start publish.yml
+    steps:
+      - id: release
+        uses: googleapis/release-please-action@21a2b05a5faf3c5fea4996318c611f7d506ce848 # v5.0.1
+      # A tag made with GITHUB_TOKEN does not trigger "on: push", but it may
+      # start a workflow_dispatch run.
+      - name: Publish the new release
+        if: steps.release.outputs.release_created == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ steps.release.outputs.tag_name }}
+        run: gh workflow run publish.yml --repo "$GITHUB_REPOSITORY" --ref "$TAG"

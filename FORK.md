@@ -27,7 +27,8 @@ somebody reviewed, and does not change underneath us.
 ## Container image
 
 Published to `ghcr.io/wentthefox/caloxide` for linux/amd64 and linux/arm64 when a
-`vX.Y.Z` tag on `main` is pushed. The image is a static binary on `scratch`, runs as
+`vX.Y.Z` tag on `main` is created, normally by merging the release-please PR (a tag pushed
+by hand works too). The image is a static binary on `scratch`, runs as
 uid/gid 65532, has no shell, and carries an SBOM and a signed provenance attestation:
 
     gh attestation verify oci://ghcr.io/wentthefox/caloxide@sha256:<digest> --repo WentTheFox/caloxide

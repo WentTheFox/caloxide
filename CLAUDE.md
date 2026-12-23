@@ -18,6 +18,8 @@ credentials or session storage, read `docs/design/unattended-reauth.md` first.
 - Upstream (mathewcsims/protoxide) is never merged automatically.
 - Commit as the repo's configured identity (WentTheFox). No branches unless asked.
   Push and tag only when asked; a `v*.*.*` tag on main publishes an image.
+- Commit messages follow Conventional Commits (`feat:`, `fix:`, ...); release-please
+  builds the version and `CHANGELOG.md` from them. Merging its release PR publishes.
 
 ## Checks (run before committing)
 

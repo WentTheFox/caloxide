@@ -294,9 +294,10 @@ any new outbound host, sensitive API, module, binary or hidden text; the vendore
 `go-webdav` must equal upstream plus a recorded patch; `govulncheck` and CodeQL run on
 every change. The full policy is in [`FORK.md`](FORK.md).
 
-Pushing a `vX.Y.Z` tag on `main` publishes the multi-arch (amd64, arm64) image to
-`ghcr.io/wentthefox/caloxide` with an SBOM and a signed provenance attestation, then
-creates a GitHub release with static binaries for Linux, macOS and Windows (amd64 and
+Releases are cut by [release-please](https://github.com/googleapis/release-please): it keeps a
+release PR open, and merging it tags `vX.Y.Z` on `main`. That publishes the multi-arch
+(amd64, arm64) image to `ghcr.io/wentthefox/caloxide` with an SBOM and a signed provenance attestation, then
+publishes a GitHub release with static binaries for Linux, macOS and Windows (amd64 and
 arm64), a `SHA256SUMS` file and an attestation per binary:
 
 ```bash

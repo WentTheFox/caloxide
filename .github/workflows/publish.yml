@@ -1,6 +1,6 @@
 name: Publish image
-# Pull requests: build only (proves the Dockerfile works). Tags v*.*.*: run the
-# audit guardrails, then publish a multi-arch image to GHCR with an SBOM and a
+# Pull requests: build only (proves the Dockerfile works). Tags v*.*.* (pushed by
+# hand, or dispatched by release-please.yml): run the audit guardrails, then publish a multi-arch image to GHCR with an SBOM and a
 # signed build-provenance attestation, and attach attested binaries (amd64 and
 # arm64 for Linux, macOS and Windows) to a GitHub release. Only commits reachable
 # from main can be published.
@@ -17,6 +17,7 @@ on:
       - .github/workflows/publish.yml
   push:
     tags: [ "v*.*.*" ]
+  workflow_dispatch: # run on a v*.*.* tag
 
 permissions:
   contents: read
@@ -42,7 +43,7 @@ jobs:
 
   gate:
     name: Audit gate
-    if: github.event_name == 'push'
+    if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -51,6 +52,8 @@ jobs:
           persist-credentials: false
       - name: Tag must point at a commit on main
         run: |
+          [[ "$GITHUB_REF" == refs/tags/v*.*.* ]] \
+            || { echo "::error::run this on a vX.Y.Z tag, not $GITHUB_REF"; exit 1; }
           git fetch --no-tags origin main
           git merge-base --is-ancestor "$GITHUB_SHA" origin/main \
             || { echo "::error::$GITHUB_REF_NAME is not reachable from main; refusing to publish"; exit 1; }
@@ -165,8 +168,14 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           notes="Verify a download: \`gh attestation verify <file> --repo $GITHUB_REPOSITORY\`, and check it against \`SHA256SUMS\`. The container image is \`$IMAGE\` (pin it by digest, see the run summary)."
-          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+          if draft=$(gh release view "$GITHUB_REF_NAME" --json isDraft --jq .isDraft 2>/dev/null); then
+            # release-please's draft: add the files, then publish it.
             gh release upload "$GITHUB_REF_NAME" dist/* --clobber
+            if [ "$draft" = true ]; then
+              body=$(gh release view "$GITHUB_REF_NAME" --json body --jq .body)
+              gh release edit "$GITHUB_REF_NAME" --draft=false --latest \
+                --notes "$body"$'\n\n'"$notes"
+            fi
           else
             gh release create "$GITHUB_REF_NAME" dist/* \
               --verify-tag --title "$GITHUB_REF_NAME" --notes "$notes" --generate-notes
